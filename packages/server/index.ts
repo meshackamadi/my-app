@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import dotenv from 'dotenv';
 import Groq from 'groq-sdk';
 import z from 'zod';
+import { getSessionHistory } from './repositories/conversation.repository.ts';
 
 dotenv.config();
 
@@ -31,12 +32,6 @@ app.get('/api/hello', (req: Request, res: Response) => {
   res.json({ message: 'Hello there! my name is Mesh' });
 });
 
-// One history per session (UUID)
-const sessionsHistory = new Map<
-  string,
-  Array<{ role: 'user' | 'assistant'; content: string }>
->();
-
 app.post('/api/chat', async (req: Request, res: Response) => {
   const validatedData = chatSchema.safeParse(req.body);
   if (!validatedData.success) {
@@ -48,13 +43,10 @@ app.post('/api/chat', async (req: Request, res: Response) => {
   const { prompt, sessionHistory: sessionID } = validatedData.data;
 
   // Get or create the session history for the given session ID
-  const history = sessionsHistory.get(sessionID) || [];
+  const history = getSessionHistory(sessionID);
   history.push({ role: 'user', content: prompt });
 
   try {
-    // Append the current user message to history
-    sessionsHistory.set(sessionID, history);
-
     // adding try-catch block to handle errors from the Groq API
     try {
       const response = await client.chat.completions.create({
@@ -67,9 +59,6 @@ app.post('/api/chat', async (req: Request, res: Response) => {
       const reply =
         response.choices[0]?.message.content ?? 'No response from model.';
       history.push({ role: 'assistant', content: reply });
-
-      // Append the assistant's response to history
-      sessionsHistory.set(sessionID, history);
 
       res.json({ message: reply });
     } catch (error) {
