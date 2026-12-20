@@ -19,3 +19,15 @@ bun check
 ```
 
 This project was created using `bun init` in bun v1.4.3. [Bun](https://bun.com) is a fast all-in-one JavaScript runtime.
+
+## Testing the chat endpoint with Postman
+
+Send a `POST` request to `http://localhost:3000/api/chat` with **Body > raw > JSON**:
+
+```json
+{
+  "prompt": "Hello"
+}
+```
+
+The response includes a `sessionHistory` UUID. Include that value as `sessionHistory` in the body of later requests to continue the same conversation. If omitted, the server starts a new conversation.
