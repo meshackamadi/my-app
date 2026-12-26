@@ -25,7 +25,7 @@ export async function sendMessage({
     model: 'openai/gpt-oss-20b',
     messages: getSessionHistory(sessionID),
     temperature: 0.2,
-    max_tokens: 100,
+    max_tokens: 200,
   });
 
   // Extract the assistant's reply from the response and add it to the session history
