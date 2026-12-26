@@ -1,6 +1,8 @@
 import { Button } from './button';
 import { FaArrowUp } from 'react-icons/fa';
 import { useForm } from 'react-hook-form';
+import axios from 'axios';
+import { useRef, useState } from 'react';
 
 type FormData = {
   prompt: string;
@@ -8,11 +10,31 @@ type FormData = {
 
 // A simple chatbot component that allows users to input a prompt and submit it. The form uses react-hook-form for handling form state and validation.
 const ChatBot = () => {
+  const [messages, setMessages] = useState<string[]>([
+    'Hello, how can I help you?',
+  ]);
+  const sessionID = useRef(crypto.randomUUID()); // Generate a unique session ID for the chat session
   const { register, handleSubmit, reset, formState } = useForm<FormData>();
 
-  const onSubmit = (data: FormData) => {
-    console.log(data.prompt);
-    reset(); // Reset the form after submission
+  const onSubmit = async ({ prompt }: FormData) => {
+    setMessages((prev) => [...prev, prompt]); // Add the user's prompt to the messages state
+    try {
+      const { data } = await axios.post<{ message: string }>('/api/chat', {
+        prompt,
+        sessionHistory: sessionID.current,
+      });
+      setMessages((prev) => [...prev, data.message]);
+      reset();
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        console.error(
+          'Chat request failed:',
+          error.response?.data ?? error.message
+        );
+      } else {
+        console.error('Chat request failed:', error);
+      }
+    }
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -23,30 +45,37 @@ const ChatBot = () => {
   };
 
   return (
-    <form
-      onSubmit={handleSubmit(onSubmit)}
-      className="flex flex-col gap-2 items-end border-2 p-4 rounded-3xl"
-    >
-      <textarea
-        {...register('prompt', {
-          required: true,
-          validate: (data) =>
-            data.trim().length > 0 || 'Prompt cannot be empty',
-        })}
-        // Handle the Enter key press to submit the form, but allow Shift + Enter for new lines in the textarea.
-        onKeyDown={onKeyDown}
-        className="w-full border-0 focus:outline-0 resize-none placeholder:text-gray-500"
-        placeholder="Ask anything..."
-        maxLength={1000}
-      />
-      <Button
-        type="submit"
-        disabled={!formState.isValid}
-        className="rounded-full w-9 h-9"
+    <div>
+      <div>
+        {messages.map((message, index) => (
+          <p key={index}> {message} </p>
+        ))}
+      </div>
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        className="flex flex-col gap-2 items-end border-2 p-4 rounded-3xl"
       >
-        <FaArrowUp />
-      </Button>
-    </form>
+        <textarea
+          {...register('prompt', {
+            required: true,
+            validate: (data) =>
+              data.trim().length > 0 || 'Prompt cannot be empty', // to ensure prompt is not just whitespace
+          })}
+          // Handle the Enter key press to submit the form, but allow Shift + Enter for new lines in the textarea.
+          onKeyDown={onKeyDown}
+          className="w-full border-0 focus:outline-0 resize-none placeholder:text-gray-500"
+          placeholder="Ask anything..."
+          maxLength={1000}
+        />
+        <Button
+          type="submit"
+          disabled={!formState.isValid} // Disable the submit button if prompt is empty/invalid
+          className="rounded-full w-9 h-9"
+        >
+          <FaArrowUp />
+        </Button>
+      </form>
+    </div>
   );
 };
 
