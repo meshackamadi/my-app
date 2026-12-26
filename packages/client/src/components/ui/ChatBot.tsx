@@ -8,22 +8,42 @@ type FormData = {
   prompt: string;
 };
 
+type Message = {
+  role: 'user' | 'bot';
+  content: string;
+};
+
 // A simple chatbot component that allows users to input a prompt and submit it. The form uses react-hook-form for handling form state and validation.
 const ChatBot = () => {
-  const [messages, setMessages] = useState<string[]>([
-    'Hello, how can I help you?',
+  const [messages, setMessages] = useState<Message[]>([
+    {
+      role: 'bot',
+      content: 'Hello, how can I help you?',
+    },
   ]);
   const sessionID = useRef(crypto.randomUUID()); // Generate a unique session ID for the chat session
   const { register, handleSubmit, reset, formState } = useForm<FormData>();
 
   const onSubmit = async ({ prompt }: FormData) => {
-    setMessages((prev) => [...prev, prompt]); // Add the user's prompt to the messages state
+    setMessages((prev) => [
+      ...prev,
+      {
+        role: 'user',
+        content: prompt,
+      },
+    ]); // Add the user's prompt to the messages state
     try {
       const { data } = await axios.post<{ message: string }>('/api/chat', {
         prompt,
         sessionHistory: sessionID.current,
       });
-      setMessages((prev) => [...prev, data.message]);
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'bot',
+          content: data.message,
+        },
+      ]);
       reset();
     } catch (error) {
       if (axios.isAxiosError(error)) {
@@ -46,9 +66,18 @@ const ChatBot = () => {
 
   return (
     <div>
-      <div>
+      <div className="flex flex-col gap-3 mb-10 ">
         {messages.map((message, index) => (
-          <p key={index}> {message} </p>
+          <p
+            key={index}
+            className={`px-3 py-1 rounded-xl ${
+              message.role === 'user'
+                ? 'bg-blue-600 text-white self-end'
+                : 'bg-gray-100 text-black self-start'
+            }`}
+          >
+            {message.content}
+          </p>
         ))}
       </div>
       <form
