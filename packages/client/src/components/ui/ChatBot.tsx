@@ -23,8 +23,9 @@ const ChatBot = () => {
     },
   ]);
   const [isBotTyping, setIsBotTyping] = useState(false);
-  const lastMessageRef = useRef<HTMLDivElement | null>(null); // Reference to the form element for potential future use
-  const sessionID = useRef(crypto.randomUUID()); // Generate a unique session ID for the chat session
+  const [error, setError] = useState('');
+  const lastMessageRef = useRef<HTMLDivElement | null>(null);
+  const sessionID = useRef(crypto.randomUUID()); // Generate a unique session ID
   const { register, handleSubmit, reset, formState } = useForm<FormData>();
 
   useEffect(() => {
@@ -32,38 +33,45 @@ const ChatBot = () => {
   }, [messages]);
 
   const onSubmit = async ({ prompt }: FormData) => {
-    setMessages((prev) => [
-      ...prev,
-      {
-        role: 'user',
-        content: prompt,
-      },
-    ]); // Add the user's prompt to the messages state
-    setIsBotTyping(true); // Set the bot typing state to true while waiting for the response
     try {
-      const { data } = await axios.post<{ message: string }>('/api/chat', {
-        prompt,
-        sessionHistory: sessionID.current,
-      });
       setMessages((prev) => [
         ...prev,
         {
-          role: 'bot',
-          content: data.message,
+          role: 'user',
+          content: prompt,
         },
-      ]);
-      reset({ prompt: '' }); // Reset the form after submission
-    } catch (error) {
-      if (axios.isAxiosError(error)) {
-        console.error(
-          'Chat request failed:',
-          error.response?.data ?? error.message
-        );
-      } else {
-        console.error('Chat request failed:', error);
+      ]); // Add the user's prompt to the messages state
+      setIsBotTyping(true); // Set the bot typing state to true while waiting for the response
+      setError(''); // Clear any previous errors before making the request
+      try {
+        const { data } = await axios.post<{ message: string }>('/api/chat', {
+          prompt,
+          sessionHistory: sessionID.current,
+        });
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: 'bot',
+            content: data.message,
+          },
+        ]);
+        reset({ prompt: '' }); // Reset the form after submission
+      } catch (error) {
+        if (axios.isAxiosError(error)) {
+          console.error(
+            'Chat request failed:',
+            error.response?.data ?? error.message
+          );
+        } else {
+          console.error('Chat request failed:', error);
+        }
       }
+    } catch (error) {
+      console.error(error);
+      setError('Something went wrong. Please try again!');
+    } finally {
+      setIsBotTyping(false); // Ensure the bot typing state is reset in case of an error
     }
-    setIsBotTyping(false); // Reset the bot typing state after the response is received
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -104,6 +112,7 @@ const ChatBot = () => {
             <div className="w-2 h-2 rounded-full bg-gray-800 animate-pulse [animation-delay:0.4s]"></div>
           </div>
         )}
+        {error && <p className="text-red-500">{error}</p>}
       </div>
       <form
         onSubmit={handleSubmit(onSubmit)}
