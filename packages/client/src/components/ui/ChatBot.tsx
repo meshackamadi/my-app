@@ -22,6 +22,7 @@ const ChatBot = () => {
       content: 'Hello, how can I help you?',
     },
   ]);
+  const [isBotTyping, setIsBotTyping] = useState(false);
   const sessionID = useRef(crypto.randomUUID()); // Generate a unique session ID for the chat session
   const { register, handleSubmit, reset, formState } = useForm<FormData>();
 
@@ -33,6 +34,7 @@ const ChatBot = () => {
         content: prompt,
       },
     ]); // Add the user's prompt to the messages state
+    setIsBotTyping(true); // Set the bot typing state to true while waiting for the response
     try {
       const { data } = await axios.post<{ message: string }>('/api/chat', {
         prompt,
@@ -56,6 +58,7 @@ const ChatBot = () => {
         console.error('Chat request failed:', error);
       }
     }
+    setIsBotTyping(false); // Reset the bot typing state after the response is received
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -80,6 +83,13 @@ const ChatBot = () => {
             <ReactMarkdown>{message.content}</ReactMarkdown>
           </p>
         ))}
+        {isBotTyping && (
+          <div className="flex gap-1 px-3 py-1 rounded-xl bg-gray-200 text-black self-start">
+            <div className="w-2 h-2 rounded-full bg-gray-800 animate-pulse"></div>
+            <div className="w-2 h-2 rounded-full bg-gray-800 animate-pulse [animation-delay:0.2s]"></div>
+            <div className="w-2 h-2 rounded-full bg-gray-800 animate-pulse [animation-delay:0.4s]"></div>
+          </div>
+        )}
       </div>
       <form
         onSubmit={handleSubmit(onSubmit)}
