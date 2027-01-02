@@ -23,12 +23,12 @@ const ChatBot = () => {
     },
   ]);
   const [isBotTyping, setIsBotTyping] = useState(false);
-  const formRef = useRef<HTMLFormElement | null>(null); // Reference to the form element for potential future use
+  const lastMessageRef = useRef<HTMLDivElement | null>(null); // Reference to the form element for potential future use
   const sessionID = useRef(crypto.randomUUID()); // Generate a unique session ID for the chat session
   const { register, handleSubmit, reset, formState } = useForm<FormData>();
 
   useEffect(() => {
-    formRef.current?.scrollIntoView({ behavior: 'smooth' }); // Scroll to the bottom of the chat when a new message is added
+    lastMessageRef.current?.scrollIntoView({ behavior: 'smooth' }); // Scroll to the bottom of the chat when a new message is added
   }, [messages]);
 
   const onSubmit = async ({ prompt }: FormData) => {
@@ -52,7 +52,7 @@ const ChatBot = () => {
           content: data.message,
         },
       ]);
-      reset();
+      reset({ prompt: '' }); // Reset the form after submission
     } catch (error) {
       if (axios.isAxiosError(error)) {
         console.error(
@@ -81,12 +81,13 @@ const ChatBot = () => {
     }
   };
   return (
-    <div>
-      <div className="flex flex-col gap-3 mb-10 ">
+    <div className="flex flex-col h-full">
+      <div className="flex flex-col flex-1 gap-3 mb-10 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
         {messages.map((message, index) => (
-          <p
+          <div
             key={index}
             onCopy={onCopyMessage}
+            ref={index === messages.length - 1 ? lastMessageRef : null}
             className={`px-3 py-1 rounded-xl ${
               message.role === 'user'
                 ? 'bg-blue-600 text-white self-end'
@@ -94,7 +95,7 @@ const ChatBot = () => {
             }`}
           >
             <ReactMarkdown>{message.content}</ReactMarkdown>
-          </p>
+          </div>
         ))}
         {isBotTyping && (
           <div className="flex gap-1 px-3 py-1 rounded-xl bg-gray-200 text-black self-start">
@@ -106,7 +107,6 @@ const ChatBot = () => {
       </div>
       <form
         onSubmit={handleSubmit(onSubmit)}
-        ref={formRef}
         className="flex flex-col gap-2 items-end border-2 p-4 rounded-3xl"
       >
         <textarea
@@ -115,6 +115,7 @@ const ChatBot = () => {
             validate: (data) =>
               data.trim().length > 0 || 'Prompt cannot be empty', // to ensure prompt is not just whitespace
           })}
+          autoFocus
           // Handle the Enter key press to submit the form, but allow Shift + Enter for new lines in the textarea.
           onKeyDown={onKeyDown}
           className="w-full border-0 focus:outline-0 resize-none placeholder:text-gray-500"
