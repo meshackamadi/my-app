@@ -2,7 +2,7 @@ import { Button } from './button';
 import { FaArrowUp } from 'react-icons/fa';
 import { useForm } from 'react-hook-form';
 import axios from 'axios';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 
 type FormData = {
@@ -23,8 +23,13 @@ const ChatBot = () => {
     },
   ]);
   const [isBotTyping, setIsBotTyping] = useState(false);
+  const formRef = useRef<HTMLFormElement | null>(null); // Reference to the form element for potential future use
   const sessionID = useRef(crypto.randomUUID()); // Generate a unique session ID for the chat session
   const { register, handleSubmit, reset, formState } = useForm<FormData>();
+
+  useEffect(() => {
+    formRef.current?.scrollIntoView({ behavior: 'smooth' }); // Scroll to the bottom of the chat when a new message is added
+  }, [messages]);
 
   const onSubmit = async ({ prompt }: FormData) => {
     setMessages((prev) => [
@@ -93,6 +98,7 @@ const ChatBot = () => {
       </div>
       <form
         onSubmit={handleSubmit(onSubmit)}
+        ref={formRef}
         className="flex flex-col gap-2 items-end border-2 p-4 rounded-3xl"
       >
         <textarea
